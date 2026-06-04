@@ -1,0 +1,45 @@
+version: '3.8'
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: labsync-postgres
+    environment:
+      POSTGRES_USER: labsync
+      POSTGRES_PASSWORD: labsync123
+      POSTGRES_DB: labsync
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: mosquitto
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - ./mosquitto/data:/mosquitto/data
+      - ./mosquitto/log:/mosquitto/log
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: labsync-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - postgres
+      - mosquitto
+    environment:
+      - PORT=3000
+      - HOST=0.0.0.0
+      - DATABASE_URL=postgresql://labsync:labsync123@postgres:5432/labsync?schema=public
+      - DIRECT_URL=postgresql://labsync:labsync123@postgres:5432/labsync
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
+      - JWT_SECRET=${JWT_SECRET}
+      - MQTT_BROKER_URL=mqtt://mosquitto:1883
+
+volumes:
+  pgdata:
