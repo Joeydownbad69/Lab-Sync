@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  student
+  staff
+  admin
+}
+
+enum TransactionType {
+  borrow
+  return
+}
+
+enum TransactionStatus {
+  pending
+  approved
+  completed
+  cancelled
+}
+
+enum ScheduleStatus {
+  scheduled
+  completed
+  cancelled
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  passwordHash String
+  name         String?
+  role         Role          @default(student)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  transactions Transaction[]
+  schedules    Schedule[]
+}
+
+model Component {
+  id                String        @id @default(cuid())
+  name              String
+  description       String?
+  location          String
+  quantityTotal     Int           @default(0)
+  quantityAvailable Int           @default(0)
+  qrCodeValue       String?       @unique
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  transactions      Transaction[]
+  schedules         Schedule[]
+}
+
+model Transaction {
+  id          String            @id @default(cuid())
+  userId      String
+  componentId String
+  type        TransactionType
+  status      TransactionStatus @default(pending)
+  dueDate     DateTime?
+  returnedAt  DateTime?
+  notes       String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  user        User              @relation(fields: [userId], references: [id])
+  component   Component         @relation(fields: [componentId], references: [id])
+}
+
+model Schedule {
+  id           String         @id @default(cuid())
+  componentId  String
+  assignedToId String?
+  startTime    DateTime
+  endTime      DateTime
+  status       ScheduleStatus @default(scheduled)
+  notes        String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  component    Component      @relation(fields: [componentId], references: [id])
+  assignedTo   User?          @relation(fields: [assignedToId], references: [id])
+}
